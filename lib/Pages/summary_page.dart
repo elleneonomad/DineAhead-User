@@ -46,17 +46,17 @@ class SummaryPage extends StatelessWidget {
                 leading: CircleAvatar(
                   backgroundColor: Colors.orange.shade100,
                   child: Text(
-                    reservedTable!.tableNumber,
+                    reservedTable!.name,
                     style: const TextStyle(color: Color(0xFFFF6F00)),
                   ),
                 ),
-                title: Text("Table ${reservedTable!.tableNumber}"),
+                title: Text("Table ${reservedTable!.name}"),
                 subtitle: Text(
-                  "Seats: ${reservedTable!.seats} • ${reservedTable!.locationType}",
+                  "Seats: ${reservedTable!.seatLevelName} • ${reservedTable!.locationTypeName}",
                 ),
                 trailing: Icon(
-                  reservedTable!.isBooked ? Icons.event_busy : Icons.event_seat,
-                  color: reservedTable!.isBooked ? Colors.red : Colors.green,
+                  reservedTable!.isActive ? Icons.event_busy : Icons.event_seat,
+                  color: reservedTable!.isActive ? Colors.red : Colors.green,
                 ),
               ),
             ),

@@ -16,7 +16,7 @@ class TableDetailPage extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
           ),
           title: Text(
-            "Reserve Table ${table.tableNumber}",
+            "Reserve Table ${table.name}",
             style: const TextStyle(
               fontWeight: FontWeight.bold,
               color: Color(0xFFFF6F00),
@@ -87,7 +87,7 @@ class TableDetailPage extends StatelessWidget {
         title: Row(
           children: [
             Text(
-              "Table ${table.tableNumber}",
+              "Table ${table.name}",
               style: const TextStyle(
                 color: Color(0xFFFF6F00),
                 fontWeight: FontWeight.bold,
@@ -109,9 +109,9 @@ class TableDetailPage extends StatelessWidget {
           // Image carousel
           ClipRRect(
             borderRadius: BorderRadius.circular(16),
-            child: (table.imageUrl != null && table.imageUrl!.isNotEmpty)
+            child: (table.images != null && table.images!.isNotEmpty)
                 ? Image.asset(
-                    table.imageUrl![0],
+                    table.images![0],
                     height: 200,
                     width: double.infinity,
                     fit: BoxFit.cover,
@@ -130,27 +130,27 @@ class TableDetailPage extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                "${table.locationType} • Seats: ${table.seats}",
+                "${table.locationTypeName} • Seats: ${table.seatLevelName}",
                 style:
                     const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
               Text(
-                table.isBooked ? "Booked" : "Available",
+                table.isActive ? "Booked" : "Available",
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: table.isBooked ? Colors.red : Colors.green,
+                  color: table.isActive ? Colors.red : Colors.green,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 10),
 
-          Text("Minimum Spend: \$${table.minSpend ?? 0}",
+          // Text("Minimum Spend: \$${table.minSpend ?? 0}",
+          //     style: const TextStyle(color: Colors.black54)),
+          // if (table.description != null && table.note!.isNotEmpty)
+          Text("Note: ${table.description!}",
               style: const TextStyle(color: Colors.black54)),
-          if (table.note != null && table.note!.isNotEmpty)
-            Text("Note: ${table.note!}",
-                style: const TextStyle(color: Colors.black54)),
           const SizedBox(height: 8),
 
           // Example static extra info
@@ -210,7 +210,7 @@ class TableDetailPage extends StatelessWidget {
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
           onPressed:
-              table.isBooked ? null : () => _showReserveDialog(context, table),
+              table.isActive ? null : () => _showReserveDialog(context, table),
           child: const Text(
             "Book Table",
             style: TextStyle(

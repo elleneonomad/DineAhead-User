@@ -1,9 +1,9 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import '../Models/restaurants.dart';
-import '../Models/cart.dart';
 import '../Models/table_model.dart';
 import 'table_detail_page.dart';
-import 'cart_page.dart';
 import 'chat-page.dart';
 import 'menu_page.dart';
 
@@ -19,12 +19,39 @@ class RestaurantDetailPage extends StatefulWidget {
 class _RestaurantDetailPageState extends State<RestaurantDetailPage>
     with TickerProviderStateMixin {
   late TabController _tableTabController;
-  String _currentView = "table"; // default view
+  String _currentView = "table";
+
+  List<TableModel> _tables = [];
+  bool _loadingTables = true;
 
   @override
   void initState() {
     super.initState();
     _tableTabController = TabController(length: 3, vsync: this);
+
+    _fetchTables(); // Fetch from API
+  }
+
+  Future<void> _fetchTables() async {
+    final url = Uri.parse(
+        "http://dineahead.space/api/table/public-list?store_id=${widget.restaurant.id}");
+
+    try {
+      final response = await http.get(url);
+      if (response.statusCode == 200) {
+        final jsonBody = jsonDecode(response.body);
+        final List<dynamic> data = jsonBody["data"];
+
+        setState(() {
+          _tables = data.map((t) => TableModel.fromJson(t)).toList();
+          _loadingTables = false;
+        });
+      } else {
+        setState(() => _loadingTables = false);
+      }
+    } catch (e) {
+      setState(() => _loadingTables = false);
+    }
   }
 
   @override
@@ -63,61 +90,67 @@ class _RestaurantDetailPageState extends State<RestaurantDetailPage>
         ),
       ),
       body: _currentView == "table"
-          ? _buildTableTabbedView()
+          ? _loadingTables
+              ? const Center(child: CircularProgressIndicator())
+              : _buildTableTabbedView()
           : MenuPage(restaurant: widget.restaurant),
-      bottomNavigationBar: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 6,
-              offset: const Offset(0, -2),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(50),
-                  backgroundColor: _currentView == "table"
-                      ? const Color(0xFFFF6F00)
-                      : Colors.grey[200],
-                  foregroundColor:
-                      _currentView == "table" ? Colors.white : Colors.black87,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
-                ),
-                onPressed: () {
-                  setState(() => _currentView = "table");
-                },
-                child: const Text("Table"),
+      bottomNavigationBar: _buildBottomBar(),
+    );
+  }
+
+  Widget _buildBottomBar() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 6,
+            offset: const Offset(0, -2),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size.fromHeight(50),
+                backgroundColor: _currentView == "table"
+                    ? const Color(0xFFFF6F00)
+                    : Colors.grey[200],
+                foregroundColor:
+                    _currentView == "table" ? Colors.white : Colors.black87,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
               ),
+              onPressed: () {
+                setState(() => _currentView = "table");
+              },
+              child: const Text("Table"),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(50),
-                  backgroundColor: _currentView == "menu"
-                      ? const Color(0xFFFF6F00)
-                      : Colors.grey[200],
-                  foregroundColor:
-                      _currentView == "menu" ? Colors.white : Colors.black87,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
-                ),
-                onPressed: () {
-                  setState(() => _currentView = "menu");
-                },
-                child: const Text("Menu"),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size.fromHeight(50),
+                backgroundColor: _currentView == "menu"
+                    ? const Color(0xFFFF6F00)
+                    : Colors.grey[200],
+                foregroundColor:
+                    _currentView == "menu" ? Colors.white : Colors.black87,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
               ),
+              onPressed: () {
+                setState(() => _currentView = "menu");
+              },
+              child: const Text("Menu"),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -141,7 +174,7 @@ class _RestaurantDetailPageState extends State<RestaurantDetailPage>
               tabs: const [
                 Tab(text: 'Indoor'),
                 Tab(text: 'Outdoor'),
-                Tab(text: 'Room'),
+                Tab(text: 'Private'),
               ],
             ),
           ),
@@ -159,8 +192,9 @@ class _RestaurantDetailPageState extends State<RestaurantDetailPage>
   }
 
   Widget _buildTableList(String category) {
-    final tables = widget.restaurant.tables
-        .where((t) => t.locationType.toLowerCase() == category.toLowerCase())
+    final tables = _tables
+        .where(
+            (t) => t.locationTypeName.toLowerCase() == category.toLowerCase())
         .toList();
 
     if (tables.isEmpty) {
@@ -190,9 +224,9 @@ class _RestaurantDetailPageState extends State<RestaurantDetailPage>
             height: 180,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
-              image: table.imageUrl != null
+              image: table.images != null && table.images!.isNotEmpty
                   ? DecorationImage(
-                      image: AssetImage(table.imageUrl!),
+                      image: NetworkImage(table.images![0]),
                       fit: BoxFit.cover,
                     )
                   : null,
@@ -218,16 +252,16 @@ class _RestaurantDetailPageState extends State<RestaurantDetailPage>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      "Table ${table.tableNumber} • Seats: ${table.seats}",
+                      "Table ${table.name} • Seats: ${table.seatLevelName ?? '-'}",
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     Text(
-                      "Status: ${table.isBooked ? "Booked" : "Available"}",
+                      "Status: ${table.isActive ? "Booked" : "Available"}",
                       style: TextStyle(
-                        color: table.isBooked ? Colors.red : Colors.green,
+                        color: table.isActive ? Colors.red : Colors.green,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -250,8 +284,8 @@ class _RestaurantDetailPageState extends State<RestaurantDetailPage>
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(16),
-            child: Image.asset(
-              restaurant.imagePath,
+            child: Image.network(
+              restaurant.imagePath, // should be full URL from API
               height: 180,
               width: double.infinity,
               fit: BoxFit.cover,
@@ -346,7 +380,6 @@ class _RestaurantDetailPageState extends State<RestaurantDetailPage>
   }
 }
 
-// Sliver delegate for pinned tabs
 class _SliverAppBarDelegate extends SliverPersistentHeaderDelegate {
   final TabBar _tabBar;
   _SliverAppBarDelegate(this._tabBar);

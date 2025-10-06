@@ -1,27 +1,31 @@
 class TableModel {
   final int id;
-  final String tableNumber;
-  final int seats;
-  final bool isBooked;
-  final bool isAvailable;
-  final String locationType; // e.g. Indoor, Outdoor, Private
-  final String? imageUrl;
-  final String? note;
-  final List<String>? features; // e.g. ["Pet-friendly", "Smoking area"]
-  final double? minSpend;
-  final List<String>? reservationTimeSlots; // e.g. ["12:00 PM", "2:00 PM"]
+  final String name;
+  final String description;
+  final List<String> images;
+  final bool isActive;
+  final String seatLevelName;
+  final String locationTypeName;
 
   TableModel({
     required this.id,
-    required this.tableNumber,
-    required this.seats,
-    required this.isBooked,
-    required this.isAvailable,
-    required this.locationType,
-    this.imageUrl,
-    this.note,
-    this.features,
-    this.minSpend,
-    this.reservationTimeSlots,
+    required this.name,
+    required this.description,
+    required this.images,
+    required this.isActive,
+    required this.seatLevelName,
+    required this.locationTypeName,
   });
+
+  factory TableModel.fromJson(Map<String, dynamic> json) {
+    return TableModel(
+      id: json['id'],
+      name: json['name'] ?? '',
+      description: json['description'] ?? '',
+      images: List<String>.from(json['images'] ?? []),
+      isActive: json['is_active'] ?? false,
+      seatLevelName: json['seat_level_name'] ?? '',
+      locationTypeName: json['location_type_name'] ?? '',
+    );
+  }
 }

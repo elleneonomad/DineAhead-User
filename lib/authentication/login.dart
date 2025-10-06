@@ -65,10 +65,15 @@ class _LoginPageState extends State<LoginPage> {
     setState(() => _isLoading = false);
 
     if (response['success']) {
+      print("response: $response");
       final data = response['data'] ?? {};
       final user = data['user'] ?? {};
       final token = data['token'] ?? '';
       final name = user['name'] ?? 'User';
+      print("data: $data");
+      print("user: $user");
+      print("token: $token");
+      print("name: $name");
 
       _saveCredentials(
         _emailController.text.trim(),
